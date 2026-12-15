@@ -39,6 +39,10 @@ This project investigates three questions:
 | [Learning impact](docs/07-learning-impact/impact-measurement.md) | Outcomes, metrics and evaluation design |
 | [Risk register](docs/08-risk-management/risk-register.md) | Product, educational, technical and operational risks |
 | [Six-month roadmap](docs/09-roadmap/six-month-roadmap.md) | Proposed sequence of work and decision gates |
+| [Reference architecture](docs/10-architecture/reference-architecture.md) | Components, generation sequence, state model and failure handling |
+| [B1 example activities](docs/11-b1-exercise-examples/example-activity-pack.md) | Worked phrasal-verb, collocation and vocabulary examples |
+| [Quality evaluation protocol](docs/12-evaluation/quality-evaluation-protocol.md) | Benchmark, reviewer rubric, automated checks and release gates |
+| [Assumptions and open decisions](docs/13-product-decisions/assumptions-and-open-decisions.md) | Product hypotheses, proposed decisions and discovery questions |
 
 ## Design principles
 
