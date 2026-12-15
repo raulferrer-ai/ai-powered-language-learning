@@ -43,6 +43,7 @@ This project investigates three questions:
 | [B1 example activities](docs/11-b1-exercise-examples/example-activity-pack.md) | Worked phrasal-verb, collocation and vocabulary examples |
 | [Quality evaluation protocol](docs/12-evaluation/quality-evaluation-protocol.md) | Benchmark, reviewer rubric, automated checks and release gates |
 | [Assumptions and open decisions](docs/13-product-decisions/assumptions-and-open-decisions.md) | Product hypotheses, proposed decisions and discovery questions |
+| [Functional prototype](prototype/README.md) | Local B1 exercise generation, validation, human review and answer feedback |
 
 ## Design principles
 
