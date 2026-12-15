@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A demonstrator for responsible AI-supported B1 English practice.">
+  <title>Language Learning · B1 Practice Prototype</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; line-height: 1.5; }
+    body { margin: 0; background: #f5f7fa; color: #172033; }
+    main { max-width: 760px; margin: 2rem auto; padding: 1rem; }
+    header, section { background: white; border: 1px solid #d6dce5; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
+    h1 { margin-top: 0; font-size: 1.7rem; }
+    button { font: inherit; border: 2px solid #174ea6; border-radius: 8px; padding: .65rem 1rem; background: #174ea6; color: white; cursor: pointer; margin: .25rem .25rem .25rem 0; }
+    button.secondary { background: white; color: #174ea6; }
+    button:focus-visible, input:focus-visible { outline: 3px solid #f0a000; outline-offset: 3px; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    fieldset { border: 0; padding: 0; margin: 1rem 0; }
+    .option { display: block; padding: .65rem; border: 1px solid #aeb8c7; border-radius: 8px; margin: .5rem 0; }
+    .option input { margin-right: .5rem; }
+    .status { padding: .75rem; background: #eef3fa; border-left: 4px solid #174ea6; }
+    .muted { color: #46536a; font-size: .92rem; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="muted">AI-POWERED LANGUAGE LEARNING · PROTOTYPE 0.1</p>
+    <h1>B1 English practice</h1>
+    <p>Generate one phrasal-verb activity, validate its structure, review it and submit an answer.</p>
+    <p class="muted">This is a technical demonstrator. Generated content is not curriculum-approved teaching material.</p>
+  </header>
+  <section aria-labelledby="generation-heading">
+    <h2 id="generation-heading">1. Generate a candidate</h2>
+    <p><strong>Learning objective:</strong> EN-B1-PHRASAL-01 — Common phrasal verbs in context.</p>
+    <button id="generate">Generate activity</button>
+    <p id="generation-status" class="status" role="status" aria-live="polite">Ready. No learner information is required.</p>
+  </section>
+  <section id="review-panel" aria-labelledby="review-heading" hidden>
+    <h2 id="review-heading">2. Validation and human review</h2>
+    <p id="validation-result"></p>
+    <ul id="findings"></ul>
+    <label for="review-note">Reviewer note</label>
+    <input id="review-note" type="text" minlength="3" maxlength="500" value="Reviewed for this local demonstration." style="display:block;width:100%;padding:.65rem;margin:.5rem 0 1rem;box-sizing:border-box">
+    <button id="approve">Approve for demo</button>
+    <button id="reject" class="secondary">Reject candidate</button>
+    <p id="review-status" class="status" role="status" aria-live="polite"></p>
+  </section>
+  <section id="learner-panel" aria-labelledby="learner-heading" hidden>
+    <h2 id="learner-heading">3. Learner activity</h2>
+    <p id="objective"></p>
+    <p id="instruction"></p>
+    <p id="stem"></p>
+    <form id="answer-form">
+      <fieldset id="options"><legend>Select one answer</legend></fieldset>
+      <button id="submit-answer" type="submit">Check answer</button>
+    </form>
+    <p id="answer-feedback" class="status" role="status" aria-live="polite"></p>
+  </section>
+  <footer class="muted">
+    <p>Demo mode stores activity and attempts in server memory only. Restarting the server clears them. No authentication is implemented; do not expose this prototype publicly or use real learner data.</p>
+  </footer>
+</main>
+<script>
+  let currentActivity = null;
+  const byId = (id) => document.getElementById(id);
+  async function api(path, options = {}) {
+    const response = await fetch(path, {
+      headers: { "Content-Type": "application/json" },
+      ...options
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Request failed.");
+    return data;
+  }
+  function showFindings(record) {
+    byId("validation-result").textContent =
+      record.validation_status === "passed"
+        ? "Automated structural checks passed. Expert review is still required."
+        : "Candidate blocked by automated validation.";
+    byId("findings").replaceChildren();
+    record.validation_findings.forEach((finding) => {
+      const item = document.createElement("li");
+      item.textContent = finding;
+      byId("findings").append(item);
+    });
+  }
+  function renderLearnerActivity(record) {
+    const item = record.candidate;
+    byId("objective").textContent = item.objective_id + " · " + item.target_level;
+    byId("instruction").textContent = item.instruction;
+    byId("stem").textContent = item.stem;
+    const fieldset = byId("options");
+    fieldset.replaceChildren();
+    const legend = document.createElement("legend");
+    legend.textContent = "Select one answer";
+    fieldset.append(legend);
+    item.options.forEach((option) => {
+      const label = document.createElement("label");
+      label.className = "option";
+      const radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = "answer";
+      radio.value = option.id;
+      radio.required = true;
+      label.append(radio, document.createTextNode(option.id + ". " + option.text));
+      fieldset.append(label);
+    });
+    byId("answer-feedback").textContent = "";
+    byId("learner-panel").hidden = false;
+  }
+  byId("generate").addEventListener("click", async () => {
+    byId("generate").disabled = true;
+    byId("generation-status").textContent = "Generating and validating candidate…";
+    byId("review-panel").hidden = true;
+    byId("learner-panel").hidden = true;
+    try {
+      currentActivity = await api("/api/activities/generate", {
+        method: "POST",
+        body: JSON.stringify({ objective_id: "EN-B1-PHRASAL-01" })
+      });
+      showFindings(currentActivity);
+      byId("review-panel").hidden = false;
+      byId("generation-status").textContent =
+        "Candidate created using " + currentActivity.provider +
+        ". Status: " + currentActivity.review_status + ".";
+      byId("approve").disabled = currentActivity.validation_status !== "passed";
+      byId("reject").disabled = currentActivity.validation_status !== "passed";
+      byId("review-status").textContent = "A human decision is required before learner delivery.";
+    } catch (error) {
+      byId("generation-status").textContent = error.message;
+    } finally {
+      byId("generate").disabled = false;
+    }
+  });
+  async function review(decision) {
+    if (!currentActivity) return;
+    const note = byId("review-note").value.trim();
+    if (note.length < 3) {
+      byId("review-status").textContent = "Enter a reviewer note of at least three characters.";
+      return;
+    }
+    const result = await api("/api/activities/" + currentActivity.id + "/review", {
+      method: "POST",
+      body: JSON.stringify({ decision: decision, note: note })
+    });
+    currentActivity = result;
+    byId("review-status").textContent = "Review decision: " + result.review_status + ".";
+    if (result.review_status === "approved") renderLearnerActivity(result);
+    else byId("learner-panel").hidden = true;
+  }
+  byId("approve").addEventListener("click", () => review("approve").catch((e) => {
+    byId("review-status").textContent = e.message;
+  }));
+  byId("reject").addEventListener("click", () => review("reject").catch((e) => {
+    byId("review-status").textContent = e.message;
+  }));
+  byId("answer-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!currentActivity) return;
+    const selected = document.querySelector('input[name="answer"]:checked');
+    if (!selected) return;
+    byId("submit-answer").disabled = true;
+    try {
+      const result = await api("/api/activities/" + currentActivity.id + "/answer", {
+        method: "POST",
+        body: JSON.stringify({ option_id: selected.value })
+      });
+      byId("answer-feedback").textContent =
+        (result.is_correct ? "Correct. " : "Not quite. ") +
+        result.feedback + " (Attempt " + result.attempt_number + ")";
+    } catch (error) {
+      byId("answer-feedback").textContent = error.message;
+    } finally {
+      byId("submit-answer").disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
